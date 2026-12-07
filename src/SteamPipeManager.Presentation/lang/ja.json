@@ -224,6 +224,8 @@
     "Session.Timeout": "SteamCMD が応答しませんでした（タイムアウト）。",
     "Session.NotVerified": "サインインを確認できませんでした（終了コード {0}）。",
     "Login.Timeout": "サインインがタイムアウトしました。Steam Guard の承認を待っていた可能性があります。",
+    "Login.Saving": "サインインしました。セッションを保存しています…",
+    "Login.NotSaved": "Steam はサインインを受け付けましたが、SteamCMD がセッションを保存できるうちに終了しませんでした。もう一度サインインしてください。",
     "Import.NoScripts": "「{0}」の下に .vdf スクリプトが見つかりません。",
     "Import.ReadFailed": "{0} を読み取れませんでした: {1}",
     "Import.NoAppId": "{0}: 有効な AppID が見つからないため、スキップしました。",

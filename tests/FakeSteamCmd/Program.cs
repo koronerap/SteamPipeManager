@@ -22,11 +22,12 @@ scenario = scenario.Replace("+nolog", "", StringComparison.Ordinal);
 // Log yeri gerçek steamcmd'ninkiyle aynı: Windows'ta kurulum klasörü, Linux'ta
 // $HOME/Steam, macOS'ta $HOME/Library/Application Support/Steam.
 var home = Environment.GetEnvironmentVariable("HOME");
-var logsDir = OperatingSystem.IsWindows() || string.IsNullOrEmpty(home)
-    ? Path.Combine(baseDir, "logs")
+var dataDir = OperatingSystem.IsWindows() || string.IsNullOrEmpty(home)
+    ? baseDir
     : OperatingSystem.IsMacOS()
-        ? Path.Combine(home, "Library", "Application Support", "Steam", "logs")
-        : Path.Combine(home, "Steam", "logs");
+        ? Path.Combine(home, "Library", "Application Support", "Steam")
+        : Path.Combine(home, "Steam");
+var logsDir = Path.Combine(dataDir, "logs");
 Directory.CreateDirectory(logsDir);
 var logPath = Path.Combine(logsDir, "console_log.txt");
 
@@ -113,6 +114,47 @@ switch (scenario)
         Emit("ERROR! Failed to upload depot 1001");
         Flush();
         return 8;
+
+    case "login":
+    {
+        // Gerçek steamcmd'de ölçülen davranış: giriş token'ı config/config.vdf'e ancak
+        // +quit ile düzgün kapanırken yazılıyor. Süreç başarı satırından hemen sonra
+        // öldürülürse token kaybolur ve sonraki çalıştırma yeniden şifre ister.
+        var configPath = Path.Combine(dataDir, "config", "config.vdf");
+
+        if (File.Exists(configPath))
+        {
+            Emit("Logging in using cached credentials.");
+        }
+        else
+        {
+            Emit("Cached credentials not found.");
+            Emit("password:");
+
+            // Uygulama içi giriş şifreyi istem beklemeden stdin'e yazıyor. Ön kontrol
+            // hiçbir şey yazmadığı için burada takılır — gerçeği gibi.
+            if (string.IsNullOrEmpty(Console.In.ReadLine()))
+            {
+                Flush();
+                return 5;
+            }
+        }
+
+        Emit("Logging in user 'tester' [U:1:12345] to Steam Public...");
+        Thread.Sleep(40);
+        Emit("OK");
+        Emit("Waiting for user info...");
+        Thread.Sleep(1000);
+        Emit("OK");
+
+        Directory.CreateDirectory(Path.GetDirectoryName(configPath)!);
+        File.WriteAllText(configPath, "\"InstallConfigStore\" { \"ConnectCache\" { \"fake\" \"token\" } }");
+
+        Emit("Unloading Steam API...");
+        Emit("OK");
+        Flush();
+        return 0;
+    }
 
     case "restart":
         // İlk kurulumdaki "güncellendim, yeniden başlat" durumu.

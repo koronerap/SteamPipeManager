@@ -224,6 +224,8 @@
     "Session.Timeout": "SteamCMD did not respond (timed out).",
     "Session.NotVerified": "Sign-in could not be verified (exit code {0}).",
     "Login.Timeout": "Sign-in timed out. It may have been waiting for Steam Guard approval.",
+    "Login.Saving": "Signed in — saving the session…",
+    "Login.NotSaved": "Steam accepted the sign-in, but SteamCMD didn't close in time to save the session. Sign in again.",
     "Import.NoScripts": "No .vdf scripts found under '{0}'.",
     "Import.ReadFailed": "{0} could not be read: {1}",
     "Import.NoAppId": "{0}: no valid AppID found, skipped.",

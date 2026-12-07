@@ -49,6 +49,14 @@ public sealed class SteamCmdLoginSession(SteamCmdInstallation installation)
 {
     public TimeSpan Timeout { get; set; } = TimeSpan.FromMinutes(3);
 
+    /// <summary>
+    /// Giriş kabul edildikten sonra SteamCMD'nin kendi kapanması için tanınan süre.
+    /// Oturum token'ı <c>config/config.vdf</c>'e ancak <c>+quit</c> ile düzgün kapanırken
+    /// yazılıyor; süreç daha önce öldürülürse sonraki çalıştırma
+    /// "Cached credentials not found." deyip yeniden şifre istiyor.
+    /// </summary>
+    public TimeSpan ShutdownGrace { get; set; } = TimeSpan.FromSeconds(60);
+
     /// <summary>Steam Guard kodu istendiğinde çağrılır; null dönerse giriş iptal edilir.</summary>
     public required Func<CancellationToken, Task<string?>> GuardCodeProvider { get; init; }
 
@@ -132,6 +140,12 @@ public sealed class SteamCmdLoginSession(SteamCmdInstallation installation)
         var parser = new SteamCmdLogParser();
         var guardRequested = false;
 
+        // Giriş kabul edildiğinde hemen dönülmüyor: SteamCMD +quit ile kendisi kapanana
+        // kadar okumaya devam ediliyor. Token diske ancak o kapanışta yazılıyor; başarı
+        // satırını görünce süreci öldürmek oturumu kaybettiriyordu ve sonraki build
+        // "SteamCMD şifre istedi" diye duruyordu.
+        LoginResult? accepted = null;
+
         progress?.Report(new LoginProgress(LoginStage.SigningIn, Loc.T("Login.Connecting")));
 
         try
@@ -155,13 +169,28 @@ public sealed class SteamCmdLoginSession(SteamCmdInstallation installation)
 
                 switch (evt.Kind)
                 {
-                    case SteamCmdEventKind.LoginSucceeded:
-                        return new LoginResult(
+                    case SteamCmdEventKind.LoginSucceeded when accepted is null:
+                        accepted = new LoginResult(
                             LoginStage.Succeeded,
                             Loc.T("Login.Success"),
                             evt.SteamAccountId is { } account ? SteamIdUtil.ToSteamId64(account) : null);
 
-                    case SteamCmdEventKind.LoginFailed:
+                        progress?.Report(new LoginProgress(LoginStage.SigningIn, Loc.T("Login.Saving")));
+
+                        // Giriş için tanınan süre artık geçerli değil; kalan iş yalnızca kapanış.
+                        timeout.CancelAfter(ShutdownGrace);
+                        break;
+
+                    // Birden fazla başarı satırı gelebiliyor ("Logged in OK" hesap numarası
+                    // taşımıyor); SteamID sonradan gelen satırdan tamamlanıyor.
+                    case SteamCmdEventKind.LoginSucceeded
+                        when accepted is { SteamId64: null } && evt.SteamAccountId is { } later:
+                        accepted = accepted with { SteamId64 = SteamIdUtil.ToSteamId64(later) };
+                        break;
+
+                    // Kabulden sonra gelen bir "...FAILED" satırı (ör. kapanırken bir yan
+                    // istek) girişi geri almıyor; yalnızca kapanış bekleniyor.
+                    case SteamCmdEventKind.LoginFailed when accepted is null:
                         return new LoginResult(LoginStage.Failed, evt.Message, Reason: evt.FailureReason);
 
                     case SteamCmdEventKind.NeedsMobileConfirmation:
@@ -195,9 +224,16 @@ public sealed class SteamCmdLoginSession(SteamCmdInstallation installation)
         {
             KillQuietly(process);
 
-            return new LoginResult(
-                LoginStage.Failed,
-                Loc.T("Login.Timeout"));
+            return accepted is not null
+                ? NotSaved()
+                : new LoginResult(LoginStage.Failed, Loc.T("Login.Timeout"));
+        }
+
+        if (accepted is not null)
+        {
+            // Okuyucular iptalde hata atmadan durduğu için kapanış süresinin dolması
+            // burada da görülebilir. Süreç kendi kapanmadıysa token yazılmamış olabilir.
+            return await ExitedOnItsOwnAsync(process, timeout.Token) ? accepted : NotSaved();
         }
 
         // Log satırlarından kesin sonuç çıkmadıysa exit code'a bakılır.
@@ -206,6 +242,31 @@ public sealed class SteamCmdLoginSession(SteamCmdInstallation installation)
             : new LoginResult(
                 LoginStage.Failed,
                 Loc.T("Session.NotVerified", process.HasExited ? process.ExitCode : -1));
+    }
+
+    /// <summary>
+    /// Steam girişi kabul etti ama SteamCMD oturumu kaydedecek biçimde kapanmadı.
+    /// Başarı sayılmıyor: sayılsaydı ilk build yine şifre isteyip dururdu.
+    /// </summary>
+    private static LoginResult NotSaved() => new(LoginStage.Failed, Loc.T("Login.NotSaved"));
+
+    /// <summary>stdout kapandığı an süreç henüz çıkmamış olabilir; kısa bir bekleme gerekiyor.</summary>
+    private static async Task<bool> ExitedOnItsOwnAsync(Process process, CancellationToken ct)
+    {
+        if (process.HasExited)
+        {
+            return true;
+        }
+
+        try
+        {
+            await process.WaitForExitAsync(ct);
+            return true;
+        }
+        catch (OperationCanceledException)
+        {
+            return process.HasExited;
+        }
     }
 
     private static void KillQuietly(Process process)

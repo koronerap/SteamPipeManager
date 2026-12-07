@@ -175,6 +175,33 @@ Görünür konsol yolu `InteractiveLoginAsync` olarak yedekte duruyor.
 
 ---
 
+## Bulgu 9 — Oturum token'ı ancak düzgün kapanışta diske yazılıyor
+
+Uygulama içi giriş, `Logging in user '…' … OK` satırını görür görmez SteamCMD'yi
+öldürüyordu. Steam girişi kabul ediyordu ama sonraki çalıştırma yine şifre istiyordu.
+Gerçek bir girişin logları (2026-12-07, Steam Mobile onayıyla) nedenini gösterdi:
+
+```
+connection_log.txt  15:09:47 PollAuthSessionStatus succeeded and has refresh token
+connection_log.txt  15:09:47 RecvMsgClientLogOnResponse() : … 'OK'
+configstore_log.txt 15:09:41 Flushed store 'install' to '…\config\config.vdf'   ← girişten ÖNCE
+                    (girişten sonra hiç "Flushed store" yok: süreç öldürüldü)
+connection_log.txt  15:09:53 Clearing in-memory token - 1 (OK): cached creds not available
+console_log.txt     15:09:54 Cached credentials not found.  /  password:
+```
+
+Token bellekte üretiliyor, `config/config.vdf`'e ise `+quit` ile kapanırken yazılıyor.
+Başarı satırında öldürülen süreç onu hiç yazamıyor; build öncesi ön kontrol de
+"SteamCMD şifre istedi; oturum cache'i geçersiz." diye duruyor. Aynı öldürme
+`userdata/…/localconfig.vdf.tmp` dosyasını da yarım bırakıyordu.
+
+**Sonuç:** Giriş kabul edildikten sonra süreç kendi kapanana kadar bekleniyor
+(`SteamCmdLoginSession.ShutdownGrace`, varsayılan 60 sn). O sürede kapanmazsa giriş
+başarılı sayılmıyor; kullanıcıdan tekrar giriş yapması isteniyor. Sahte steamcmd'nin
+`login` senaryosu bu davranışı taklit ediyor ve testler erken öldürmeyi yakalıyor.
+
+---
+
 ## Ortaya Çıkan Tasarım
 
 | İhtiyaç | Çözüm |

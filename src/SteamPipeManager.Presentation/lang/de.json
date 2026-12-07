@@ -224,6 +224,8 @@
     "Session.Timeout": "SteamCMD hat nicht geantwortet (Zeitüberschreitung).",
     "Session.NotVerified": "Die Anmeldung konnte nicht bestätigt werden (Exit-Code {0}).",
     "Login.Timeout": "Zeitüberschreitung bei der Anmeldung. Möglicherweise wurde auf die Steam-Guard-Bestätigung gewartet.",
+    "Login.Saving": "Angemeldet – Sitzung wird gespeichert…",
+    "Login.NotSaved": "Steam hat die Anmeldung akzeptiert, aber SteamCMD wurde nicht rechtzeitig beendet, um die Sitzung zu speichern. Melde dich erneut an.",
     "Import.NoScripts": "Unter „{0}“ wurden keine .vdf-Skripte gefunden.",
     "Import.ReadFailed": "{0} konnte nicht gelesen werden: {1}",
     "Import.NoAppId": "{0}: Keine gültige AppID gefunden, übersprungen.",

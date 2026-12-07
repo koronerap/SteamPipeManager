@@ -224,6 +224,8 @@
     "Session.Timeout": "SteamCMD n'a pas répondu (délai dépassé).",
     "Session.NotVerified": "La connexion n'a pas pu être vérifiée (code de sortie {0}).",
     "Login.Timeout": "Délai de connexion dépassé. L'attente portait peut-être sur une approbation Steam Guard.",
+    "Login.Saving": "Connecté — enregistrement de la session…",
+    "Login.NotSaved": "Steam a accepté la connexion, mais SteamCMD ne s'est pas fermé à temps pour enregistrer la session. Reconnectez-vous.",
     "Import.NoScripts": "Aucun script .vdf trouvé sous « {0} ».",
     "Import.ReadFailed": "{0} n'a pas pu être lu : {1}",
     "Import.NoAppId": "{0} : aucun AppID valide trouvé, ignoré.",

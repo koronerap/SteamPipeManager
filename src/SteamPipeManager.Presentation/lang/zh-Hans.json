@@ -224,6 +224,8 @@
     "Session.Timeout": "SteamCMD 未响应（超时）。",
     "Session.NotVerified": "无法确认登录状态（退出码 {0}）。",
     "Login.Timeout": "登录超时。可能是在等待 Steam 令牌确认。",
+    "Login.Saving": "已登录，正在保存会话…",
+    "Login.NotSaved": "Steam 已接受登录，但 SteamCMD 未能及时退出以保存会话。请重新登录。",
     "Import.NoScripts": "在“{0}”下未找到 .vdf 脚本。",
     "Import.ReadFailed": "无法读取 {0}：{1}",
     "Import.NoAppId": "{0}：未找到有效的 AppID，已跳过。",

@@ -224,6 +224,8 @@
     "Session.Timeout": "SteamCMD yanıt vermedi (zaman aşımı).",
     "Session.NotVerified": "Giriş doğrulanamadı (exit code {0}).",
     "Login.Timeout": "Giriş zaman aşımına uğradı. Steam Guard onayı beklenmiş olabilir.",
+    "Login.Saving": "Giriş kabul edildi, oturum kaydediliyor…",
+    "Login.NotSaved": "Steam girişi kabul etti ama SteamCMD oturumu kaydedecek kadar zamanında kapanmadı. Tekrar giriş yap.",
     "Import.NoScripts": "'{0}' altında .vdf script'i bulunamadı.",
     "Import.ReadFailed": "{0} okunamadı: {1}",
     "Import.NoAppId": "{0}: geçerli bir AppID bulunamadı, atlandı.",
